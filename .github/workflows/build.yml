@@ -1,0 +1,24 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "::notice::Files: $(ls | tr '\n' ' ')"
+          unzip -o "$(ls -t *.zip | head -1)"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - run: |
+          set -o pipefail
+          gradle build 2>&1 | tee log.txt || { grep -A2 -E "error:|What went wrong" log.txt | head -9 | sed 's/^/::error::/'; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nyxor-jar
+          path: build/libs/*.jar
